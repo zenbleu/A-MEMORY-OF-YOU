@@ -1,0 +1,6 @@
+{
+  "name": "A Memory of You (AMOY)",
+  "description": "Title screen architecture and main menu foundation for the pixel-art visual novel A Memory of You (AMOY).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

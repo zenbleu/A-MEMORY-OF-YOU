@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: #06080d;
+    color: #e6edf5;
+    font-family: var(--font-sans);
+  }
+}
+
+/* Custom restrained range input styling for Settings sliders */
+input[type="range"].amoy-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].amoy-slider:focus {
+  outline: none;
+}
+
+input[type="range"].amoy-slider::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 1px;
+  background: rgba(186, 206, 224, 0.2);
+}
+
+input[type="range"].amoy-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5.5px;
+  border-radius: 2px;
+  background: #dbe6f2;
+  border: 1px solid #090d14;
+  box-shadow: 0 0 0 1px rgba(139, 204, 228, 0.45);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].amoy-slider:hover::-webkit-slider-thumb,
+input[type="range"].amoy-slider:focus-visible::-webkit-slider-thumb {
+  background: #9ad4e8;
+  transform: scale(1.1);
+}
+
+input[type="range"].amoy-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px rgba(154, 212, 232, 0.65);
+}
+
+input[type="range"].amoy-slider::-moz-range-track {
+  height: 3px;
+  border-radius: 1px;
+  background: rgba(186, 206, 224, 0.2);
+}
+
+input[type="range"].amoy-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  background: #dbe6f2;
+  border: 1px solid #090d14;
+  box-shadow: 0 0 0 1px rgba(139, 204, 228, 0.45);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes amoyFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.amoy-fade-in {
+  animation: amoyFadeIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
