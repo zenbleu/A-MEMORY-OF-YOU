@@ -1,0 +1,186 @@
+﻿2026-12-13T11:17:50.7948611Z Current runner version: '2.338.2'
+2026-12-13T11:17:50.7985645Z ##[group]Runner Image Provisioner
+2026-12-13T11:17:50.7986738Z Hosted Compute Agent
+2026-12-13T11:17:50.7987412Z Version: 20261111.635
+2026-12-13T11:17:50.7988403Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-13T11:17:50.7989145Z Build Date: 2026-11-11T01:49:01Z
+2026-12-13T11:17:50.7989920Z Worker ID: {7c85caab-8a38-4a71-be75-bc078a2f8467}
+2026-12-13T11:17:50.7990691Z Region: centralus
+2026-12-13T11:17:50.7991276Z Cloud: Azure
+2026-12-13T11:17:50.7991857Z ##[endgroup]
+2026-12-13T11:17:50.7993354Z ##[group]Operating System
+2026-12-13T11:17:50.7994103Z Ubuntu
+2026-12-13T11:17:50.7994655Z 26.04.1
+2026-12-13T11:17:50.7995200Z LTS
+2026-12-13T11:17:50.7995722Z ##[endgroup]
+2026-12-13T11:17:50.7996269Z ##[group]Runner Image
+2026-12-13T11:17:50.7996913Z Image: ubuntu-26.04
+2026-12-13T11:17:50.7997504Z Version: 20261129.15.1
+2026-12-13T11:17:50.7999175Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-13T11:17:50.8000748Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-13T11:17:50.8002176Z ##[endgroup]
+2026-12-13T11:17:50.8003441Z ##[group]GITHUB_TOKEN Permissions
+2026-12-13T11:17:50.8005655Z Contents: read
+2026-12-13T11:17:50.8006307Z Metadata: read
+2026-12-13T11:17:50.8006935Z Pages: write
+2026-12-13T11:17:50.8007548Z ##[endgroup]
+2026-12-13T11:17:50.8010056Z Secret source: Actions
+2026-12-13T11:17:50.8011094Z Cache mode: write
+2026-12-13T11:17:50.8012237Z Prepare workflow directory
+2026-12-13T11:17:50.8438603Z Prepare all required actions
+2026-12-13T11:17:50.8548960Z Getting action download info
+2026-12-13T11:17:51.1991076Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-13T11:17:51.3131367Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-13T11:17:51.3831436Z Download action repository 'actions/configure-pages@v5' (SHA:983d7736d9b0ae728b81ab479565c72886d7745b)
+2026-12-13T11:17:51.7331849Z Download action repository 'actions/upload-pages-artifact@v3' (SHA:56afc609e74202658d3ffba0e8f6dda462b719fa)
+2026-12-13T11:17:52.0185231Z Getting action download info
+2026-12-13T11:17:52.2248649Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-13T11:17:52.3614411Z Complete job name: build
+2026-12-13T11:17:52.4681371Z ##[group]Run actions/checkout@v4
+2026-12-13T11:17:52.4683566Z with:
+2026-12-13T11:17:52.4685080Z   repository: zenbleu/A-MEMORY-OF-YOU
+2026-12-13T11:17:52.4698839Z   token: ***
+2026-12-13T11:17:52.4699773Z   ssh-strict: true
+2026-12-13T11:17:52.4700655Z   ssh-user: git
+2026-12-13T11:17:52.4701545Z   persist-credentials: true
+2026-12-13T11:17:52.4702542Z   clean: true
+2026-12-13T11:17:52.4703452Z   sparse-checkout-cone-mode: true
+2026-12-13T11:17:52.4704511Z   fetch-depth: 1
+2026-12-13T11:17:52.4705390Z   fetch-tags: false
+2026-12-13T11:17:52.4706326Z   show-progress: true
+2026-12-13T11:17:52.4707235Z   lfs: false
+2026-12-13T11:17:52.4708321Z   submodules: false
+2026-12-13T11:17:52.4709249Z   set-safe-directory: true
+2026-12-13T11:17:52.4710263Z   allow-unsafe-pr-checkout: false
+2026-12-13T11:17:52.4711721Z ##[endgroup]
+2026-12-13T11:17:52.8285830Z Syncing repository: zenbleu/A-MEMORY-OF-YOU
+2026-12-13T11:17:52.8290464Z ##[group]Getting Git version info
+2026-12-13T11:17:52.8293316Z Working directory is '/home/runner/work/A-MEMORY-OF-YOU/A-MEMORY-OF-YOU'
+2026-12-13T11:17:52.8298389Z [command]/usr/bin/git version
+2026-12-13T11:17:52.8357135Z git version 2.56.1
+2026-12-13T11:17:52.8392368Z ##[endgroup]
+2026-12-13T11:17:52.8413281Z Temporarily overriding HOME='/home/runner/work/_temp/0edcc087-3221-4436-af38-bc9c13950843' before making global git config changes
+2026-12-13T11:17:52.8418637Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T11:17:52.8423360Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/A-MEMORY-OF-YOU/A-MEMORY-OF-YOU
+2026-12-13T11:17:52.8519436Z Deleting the contents of '/home/runner/work/A-MEMORY-OF-YOU/A-MEMORY-OF-YOU'
+2026-12-13T11:17:52.8544557Z ##[group]Initializing the repository
+2026-12-13T11:17:52.8551643Z [command]/usr/bin/git init /home/runner/work/A-MEMORY-OF-YOU/A-MEMORY-OF-YOU
+2026-12-13T11:17:52.8821120Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-13T11:17:52.8826450Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-13T11:17:52.8830364Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-13T11:17:52.8833293Z hint: call:
+2026-12-13T11:17:52.8834926Z hint:
+2026-12-13T11:17:52.8837114Z hint: 	git config --global init.defaultBranch <name>
+2026-12-13T11:17:52.8839997Z hint:
+2026-12-13T11:17:52.8842243Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-13T11:17:52.8846056Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-13T11:17:52.8849203Z hint:
+2026-12-13T11:17:52.8851478Z hint: 	git branch -m <name>
+2026-12-13T11:17:52.8853512Z hint:
+2026-12-13T11:17:52.8856076Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-13T11:17:52.8862080Z Initialized empty Git repository in /home/runner/work/A-MEMORY-OF-YOU/A-MEMORY-OF-YOU/.git/
+2026-12-13T11:17:52.8881802Z [command]/usr/bin/git remote add origin https://github.com/zenbleu/A-MEMORY-OF-YOU
+2026-12-13T11:17:52.8982499Z ##[endgroup]
+2026-12-13T11:17:52.8985616Z ##[group]Disabling automatic garbage collection
+2026-12-13T11:17:52.8988504Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-13T11:17:52.9099898Z ##[endgroup]
+2026-12-13T11:17:52.9102563Z ##[group]Setting up auth
+2026-12-13T11:17:52.9105195Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T11:17:52.9134550Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T11:17:52.9715158Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T11:17:52.9761261Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T11:17:53.0059813Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T11:17:53.0107385Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T11:17:53.0434126Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-13T11:17:53.0480775Z ##[endgroup]
+2026-12-13T11:17:53.0483316Z ##[group]Fetching the repository
+2026-12-13T11:17:53.0494037Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +07b9ba6e1ec25539f7ed2d12e80fdc5eefa67f98:refs/remotes/origin/main
+2026-12-13T11:17:54.5166006Z From https://github.com/zenbleu/A-MEMORY-OF-YOU
+2026-12-13T11:17:54.5167336Z  * [new ref]         07b9ba6e1ec25539f7ed2d12e80fdc5eefa67f98 -> origin/main
+2026-12-13T11:17:54.5171596Z ##[endgroup]
+2026-12-13T11:17:54.5172488Z ##[group]Determining the checkout info
+2026-12-13T11:17:54.5174853Z ##[endgroup]
+2026-12-13T11:17:54.5181413Z [command]/usr/bin/git sparse-checkout disable
+2026-12-13T11:17:54.5242560Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-13T11:17:54.5313743Z ##[group]Checking out the ref
+2026-12-13T11:17:54.5314318Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-13T11:17:54.5621925Z Switched to a new branch 'main'
+2026-12-13T11:17:54.5627219Z branch 'main' set up to track 'origin/main'.
+2026-12-13T11:17:54.5634756Z ##[endgroup]
+2026-12-13T11:17:54.5690062Z [command]/usr/bin/git log -1 --format=%H
+2026-12-13T11:17:54.5717680Z 07b9ba6e1ec25539f7ed2d12e80fdc5eefa67f98
+2026-12-13T11:17:54.6024014Z ##[group]Run actions/setup-node@v4
+2026-12-13T11:17:54.6024405Z with:
+2026-12-13T11:17:54.6024658Z   node-version: 22
+2026-12-13T11:17:54.6024927Z   always-auth: false
+2026-12-13T11:17:54.6025201Z   check-latest: false
+2026-12-13T11:17:54.6028410Z   token: ***
+2026-12-13T11:17:54.6028698Z ##[endgroup]
+2026-12-13T11:17:54.7718692Z (node:2562) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T11:17:54.7720058Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T11:17:54.7729436Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-12-13T11:17:54.7730425Z ##[group]Environment details
+2026-12-13T11:17:55.2423350Z node: v22.23.5
+2026-12-13T11:17:55.2423728Z npm: 10.9.9
+2026-12-13T11:17:55.2424001Z yarn: 1.22.22
+2026-12-13T11:17:55.2424859Z ##[endgroup]
+2026-12-13T11:17:55.2565528Z ##[group]Run if [ -f package-lock.json ]; then
+2026-12-13T11:17:55.2566031Z [36;1mif [ -f package-lock.json ]; then[0m
+2026-12-13T11:17:55.2566343Z [36;1m  npm ci[0m
+2026-12-13T11:17:55.2566561Z [36;1melse[0m
+2026-12-13T11:17:55.2566774Z [36;1m  npm install[0m
+2026-12-13T11:17:55.2567003Z [36;1mfi[0m
+2026-12-13T11:17:55.2613579Z shell: /usr/bin/bash -e {0}
+2026-12-13T11:17:55.2613877Z ##[endgroup]
+2026-12-13T11:18:03.9552639Z npm error code ERESOLVE
+2026-12-13T11:18:03.9553337Z npm error ERESOLVE could not resolve
+2026-12-13T11:18:03.9553863Z npm error
+2026-12-13T11:18:03.9554401Z npm error While resolving: vite@8.4.2
+2026-12-13T11:18:03.9555035Z npm error Found: esbuild@0.25.12
+2026-12-13T11:18:03.9555627Z npm error node_modules/esbuild
+2026-12-13T11:18:03.9556365Z npm error   dev esbuild@"^0.25.0" from the root project
+2026-12-13T11:18:03.9556976Z npm error
+2026-12-13T11:18:03.9557509Z npm error Could not resolve dependency:
+2026-12-13T11:18:03.9558796Z npm error peerOptional esbuild@"^0.27.0 || ^0.28.0" from vite@8.4.2
+2026-12-13T11:18:03.9559595Z npm error node_modules/vite
+2026-12-13T11:18:03.9560235Z npm error   vite@"^8.3.0" from the root project
+2026-12-13T11:18:03.9561178Z npm error   peer vite@"^5.2.0 || ^6 || ^7 || ^8" from @tailwindcss/vite@4.3.5
+2026-12-13T11:18:03.9562036Z npm error   node_modules/@tailwindcss/vite
+2026-12-13T11:18:03.9562887Z npm error     @tailwindcss/vite@"^4.3.3" from the root project
+2026-12-13T11:18:03.9563673Z npm error   1 more (@vitejs/plugin-react)
+2026-12-13T11:18:03.9564201Z npm error
+2026-12-13T11:18:03.9564793Z npm error Conflicting peer dependency: esbuild@0.28.2
+2026-12-13T11:18:03.9565515Z npm error node_modules/esbuild
+2026-12-13T11:18:03.9566340Z npm error   peerOptional esbuild@"^0.27.0 || ^0.28.0" from vite@8.4.2
+2026-12-13T11:18:03.9567130Z npm error   node_modules/vite
+2026-12-13T11:18:03.9568223Z npm error     vite@"^8.3.0" from the root project
+2026-12-13T11:18:03.9569236Z npm error     peer vite@"^5.2.0 || ^6 || ^7 || ^8" from @tailwindcss/vite@4.3.5
+2026-12-13T11:18:03.9570123Z npm error     node_modules/@tailwindcss/vite
+2026-12-13T11:18:03.9570980Z npm error       @tailwindcss/vite@"^4.3.3" from the root project
+2026-12-13T11:18:03.9571757Z npm error     1 more (@vitejs/plugin-react)
+2026-12-13T11:18:03.9572320Z npm error
+2026-12-13T11:18:03.9572917Z npm error Fix the upstream dependency conflict, or retry
+2026-12-13T11:18:03.9573727Z npm error this command with --force or --legacy-peer-deps
+2026-12-13T11:18:03.9574729Z npm error to accept an incorrect (and potentially broken) dependency resolution.
+2026-12-13T11:18:03.9575455Z npm error
+2026-12-13T11:18:03.9575811Z npm error
+2026-12-13T11:18:03.9576253Z npm error For a full report see:
+2026-12-13T11:18:03.9577099Z npm error /home/runner/.npm/_logs/2026-12-13T11_17_55_321Z-eresolve-report.txt
+2026-12-13T11:18:03.9578648Z npm error A complete log of this run can be found in: /home/runner/.npm/_logs/2026-12-13T11_17_55_321Z-debug-0.log
+2026-12-13T11:18:04.0102630Z ##[error]Process completed with exit code 1.
+2026-12-13T11:18:04.0232372Z Post job cleanup.
+2026-12-13T11:18:04.1159304Z [command]/usr/bin/git version
+2026-12-13T11:18:04.1208209Z git version 2.56.1
+2026-12-13T11:18:04.1254620Z Temporarily overriding HOME='/home/runner/work/_temp/a3307230-3bdf-4d9f-b1c6-f1beea5c3118' before making global git config changes
+2026-12-13T11:18:04.1255860Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T11:18:04.1261520Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/A-MEMORY-OF-YOU/A-MEMORY-OF-YOU
+2026-12-13T11:18:04.1310532Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T11:18:04.1352677Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T11:18:04.1689522Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T11:18:04.1716948Z http.https://github.com/.extraheader
+2026-12-13T11:18:04.1730087Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-13T11:18:04.1785612Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T11:18:04.2129245Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T11:18:04.2171970Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T11:18:04.2625398Z Cleaning up orphan processes
+2026-12-13T11:18:04.3042219Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
