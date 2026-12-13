@@ -3,7 +3,7 @@ import { QuitConfirmation } from './QuitConfirmation';
 import { SettingsPanel } from './SettingsPanel';
 import type { GameSettings, TitleOverlay } from '../types/game';
 
-const TITLE_VIDEO_SRC = '/assets/aistudio/AMOY-title-screen_229b2493.mp4';
+const TITLE_VIDEO_SRC = './assets/aistudio/AMOY-title-screen_ca6b85c1.webm';
 
 interface TitleScreenProps {
   hasSaveData: boolean;

@@ -7,15 +7,15 @@ import type {
 } from '../types/game';
 
 export const VIDEO_ASSETS: Record<VideoClipId, string> = {
-  'scene-01': '/assets/aistudio/scene-01_37d459cb.mp4',
-  'scene-02': '/assets/aistudio/scene-02_2ce21193.mp4',
-  'scene-03': '/assets/aistudio/scene-03_f2d8c334.mp4',
-  'scene-04': '/assets/aistudio/scene-04_ad85ab0b.mp4',
-  'scene-05': '/assets/aistudio/scene-05_f9bfaa4f.mp4',
-  'scene-06': '/assets/aistudio/scene-06_dd18bc5c.mp4',
-  'scene-07': '/assets/aistudio/scene-07_5191a41b.mp4',
-  'scene-08': '/assets/aistudio/scene-08_c1785d01.mp4',
-  'scene-09': '/assets/aistudio/scene-09_362f4e01.mp4',
+  'scene-01': './assets/aistudio/scene-01_37d459cb.mp4',
+  'scene-02': './assets/aistudio/scene-02_2ce21193.mp4',
+  'scene-03': './assets/aistudio/scene-03_f2d8c334.mp4',
+  'scene-04': './assets/aistudio/scene-04_ad85ab0b.mp4',
+  'scene-05': './assets/aistudio/scene-05_f9bfaa4f.mp4',
+  'scene-06': './assets/aistudio/scene-06_dd18bc5c.mp4',
+  'scene-07': './assets/aistudio/scene-07_5191a41b.mp4',
+  'scene-08': './assets/aistudio/scene-08_c1785d01.mp4',
+  'scene-09': './assets/aistudio/scene-09_362f4e01.mp4',
 };
 
 export interface SceneDefinition {
