@@ -78,11 +78,11 @@ export function createPreliminarySaveData(now: Date = new Date()): SaveData {
   return {
     version: SAVE_SCHEMA_VERSION,
     slotId: 'autosave',
-    chapterId: 'chapter-1-1',
-    chapterTitle: 'Chapter 1.1 — A Perfect Morning',
-    sceneId: 'scene-1',
+    chapterId: 'chapter-1',
+    chapterTitle: 'Chapter 1 — The Perfect Life',
+    sceneId: 'part-1-1-scene-1',
     lineIndex: 0,
-    flags: { completedPart1_1: false },
+    flags: { completedChapter1: false },
     updatedAt: now.toISOString(),
   };
 }

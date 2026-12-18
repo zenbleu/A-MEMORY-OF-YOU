@@ -1,9 +1,22 @@
 import { useEffect, useRef } from 'react';
-import { PhoneCall, Smartphone } from 'lucide-react';
+import { ImageIcon, PhoneCall, Smartphone } from 'lucide-react';
 import { getThreadContactName, type ComputedPhoneState } from '../data/phoneThreadState';
 
 interface PhoneMessagePanelProps {
   phoneState: ComputedPhoneState;
+}
+
+function renderMessageBody(text: string) {
+  const photoMatch = text.match(/^\[Photo attached:\s*(.+?)\]$/);
+  if (photoMatch) {
+    return (
+      <div className="flex items-start gap-2 text-[#b8d4e8]">
+        <ImageIcon className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#93cde2]" aria-hidden="true" />
+        <span className="italic">Photo attached: {photoMatch[1]}</span>
+      </div>
+    );
+  }
+  return text;
 }
 
 export function PhoneMessagePanel({ phoneState }: PhoneMessagePanelProps) {
@@ -16,12 +29,7 @@ export function PhoneMessagePanel({ phoneState }: PhoneMessagePanelProps) {
       }
     });
     return () => window.cancelAnimationFrame(id);
-  }, [
-    phoneState.messages.length,
-    phoneState.isTyping,
-    phoneState.notifications.length,
-    phoneState.activeThreadId,
-  ]);
+  }, [phoneState.messages.length, phoneState.activeThreadId, phoneState.activeCallWith]);
 
   if (!phoneState.isPhoneVisible) {
     return null;
@@ -31,13 +39,13 @@ export function PhoneMessagePanel({ phoneState }: PhoneMessagePanelProps) {
     ? phoneState.activeCallWith
     : phoneState.activeThreadId
       ? getThreadContactName(phoneState.activeThreadId)
-      : 'Notifications';
+      : 'Messages';
 
   return (
     <aside
       aria-label="Phone Messages"
       data-testid="phone-message-panel"
-      className="amoy-fade-in w-full lg:w-[320px] shrink-0 rounded-sm border border-[#c6d7ea]/18 bg-[#090d15]/95 shadow-[0_18px_48px_rgba(0,0,0,0.68)] flex flex-col overflow-hidden max-h-[204px] lg:max-h-none lg:h-full"
+      className="amoy-fade-in w-full lg:w-[320px] shrink-0 rounded-sm border border-[#c6d7ea]/18 bg-[#090d15]/95 shadow-[0_18px_48px_rgba(0,0,0,0.68)] flex flex-col overflow-hidden max-h-[212px] lg:max-h-none lg:h-full"
     >
       {/* Phone Status / Contact Header */}
       <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-[#c6d7ea]/12 bg-[#0d1320]">
@@ -51,8 +59,8 @@ export function PhoneMessagePanel({ phoneState }: PhoneMessagePanelProps) {
             {headerTitle}
           </span>
         </div>
-        <span className="font-mono text-[11px] tabular-nums text-[#8ea1b7] shrink-0">
-          {phoneState.timeLabel}
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#8ea1b7] shrink-0">
+          {phoneState.activeCallWith ? 'Call' : 'Messages'}
         </span>
       </div>
 
@@ -73,53 +81,30 @@ export function PhoneMessagePanel({ phoneState }: PhoneMessagePanelProps) {
               Active Voice Call
             </p>
           </div>
-        ) : phoneState.activeThreadId ? (
-          <>
-            {phoneState.messages.map((msg) => (
+        ) : (
+          phoneState.messages.map((msg) => (
+            <div
+              key={msg.id}
+              className={[
+                'flex flex-col max-w-[88%]',
+                msg.isSelf ? 'self-end items-end' : 'self-start items-start',
+              ].join(' ')}
+            >
+              <span className="text-[10px] tracking-[0.08em] uppercase text-[#7f92a8] mb-0.5 px-1">
+                {msg.sender}
+              </span>
               <div
-                key={msg.id}
                 className={[
-                  'flex flex-col max-w-[88%]',
-                  msg.isSelf ? 'self-end items-end' : 'self-start items-start',
+                  'rounded-sm px-3 py-2 text-xs sm:text-[13px] leading-relaxed border',
+                  msg.isSelf
+                    ? 'bg-[#172638] border-[#93cde2]/30 text-[#ebf3fa]'
+                    : 'bg-[#101622] border-[#c6d7ea]/14 text-[#d5e0ec]',
                 ].join(' ')}
               >
-                <span className="text-[10px] tracking-[0.08em] uppercase text-[#7f92a8] mb-0.5 px-1">
-                  {msg.sender}
-                </span>
-                <div
-                  className={[
-                    'rounded-sm px-3 py-2 text-xs sm:text-[13px] leading-relaxed border',
-                    msg.isSelf
-                      ? 'bg-[#172638] border-[#93cde2]/30 text-[#ebf3fa]'
-                      : 'bg-[#101622] border-[#c6d7ea]/14 text-[#d5e0ec]',
-                  ].join(' ')}
-                >
-                  {msg.text}
-                </div>
+                {renderMessageBody(msg.text)}
               </div>
-            ))}
-            {phoneState.isTyping && (
-              <div className="self-start rounded-sm px-3 py-1.5 bg-[#101622] border border-[#c6d7ea]/14 text-xs tracking-[0.2em] text-[#93cde2]">
-                ...
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {phoneState.notifications.map((notif) => (
-              <div
-                key={notif.id}
-                className="rounded-sm border border-[#c6d7ea]/14 bg-[#101622] px-3 py-2"
-              >
-                <p className="text-[10px] tracking-[0.14em] uppercase text-[#93cde2]">
-                  {notif.label}
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-[#d2dde9]">
-                  {notif.text}
-                </p>
-              </div>
-            ))}
-          </div>
+            </div>
+          ))
         )}
       </div>
     </aside>

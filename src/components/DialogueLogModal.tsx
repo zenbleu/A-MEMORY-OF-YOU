@@ -1,15 +1,27 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { ScriptBeat } from '../types/game';
+
+interface LogEntry {
+  key: string;
+  speaker: string;
+  subLabel: string | null;
+  text: string;
+  isInternal: boolean;
+}
 
 interface DialogueLogModalProps {
   beats: ScriptBeat[];
   currentIndex: number;
+  selectedChoices: Record<number, 'A' | 'B'>;
+  outcomeIndex: number;
   onClose: () => void;
 }
 
 export function DialogueLogModal({
   beats,
   currentIndex,
+  selectedChoices,
+  outcomeIndex,
   onClose,
 }: DialogueLogModalProps) {
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -31,11 +43,61 @@ export function DialogueLogModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
-  const entries = beats.slice(0, currentIndex + 1);
+  const entries = useMemo<LogEntry[]>(() => {
+    const result: LogEntry[] = [];
+    for (let i = 0; i <= currentIndex; i += 1) {
+      const item = beats[i];
+      if (!item) continue;
+
+      if (item.kind === 'choice' && item.choices) {
+        const picked = selectedChoices[item.index];
+        const option = item.choices.find((c) => c.id === picked);
+        if (!option) continue;
+
+        result.push({
+          key: `${item.index}-choice`,
+          speaker: 'Choice',
+          subLabel: `Option ${option.id}`,
+          text: option.label,
+          isInternal: false,
+        });
+
+        const limit =
+          i === currentIndex && outcomeIndex >= 0
+            ? Math.min(outcomeIndex + 1, option.outcomeBeats.length)
+            : option.outcomeBeats.length;
+
+        for (let k = 0; k < limit; k += 1) {
+          const out = option.outcomeBeats[k];
+          if (!out) continue;
+          result.push({
+            key: `${item.index}-out-${k}`,
+            speaker: out.speaker ?? 'Narration',
+            subLabel: out.subLabel,
+            text: out.text,
+            isInternal: out.kind === 'internal',
+          });
+        }
+        continue;
+      }
+
+      result.push({
+        key: `${item.index}`,
+        speaker:
+          item.kind === 'scene-transition'
+            ? item.partTitle
+            : item.speaker ?? 'Narration',
+        subLabel: item.subLabel,
+        text: item.text,
+        isInternal: item.kind === 'internal',
+      });
+    }
+    return result;
+  }, [beats, currentIndex, outcomeIndex, selectedChoices]);
 
   return (
     <div
-      className="fixed inset-0 z-30 flex items-center justify-center bg-[#04060a]/82 p-4 sm:p-6"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#04060a]/82 p-4 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="amoy-log-heading"
@@ -63,11 +125,11 @@ export function DialogueLogModal({
         >
           {entries.map((item) => (
             <div
-              key={item.index}
+              key={item.key}
               className="pb-3 border-b border-[#c6d7ea]/8 last:border-b-0"
             >
               <div className="flex items-center gap-2 text-[11px] tracking-[0.12em] uppercase text-[#889bb0]">
-                <span>{item.speaker ?? 'Narration'}</span>
+                <span>{item.speaker}</span>
                 {item.subLabel && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -78,12 +140,12 @@ export function DialogueLogModal({
               <p
                 className={[
                   'mt-1 text-sm leading-relaxed',
-                  item.kind === 'internal'
+                  item.isInternal
                     ? 'italic text-[#b4c4d6]'
                     : 'text-[#e6edf5]',
                 ].join(' ')}
               >
-                {item.text}
+                {item.text.replace(/\*/g, '')}
               </p>
             </div>
           ))}

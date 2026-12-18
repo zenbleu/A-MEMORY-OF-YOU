@@ -63,8 +63,8 @@ test('SaveManager reports no save data initially and loads created save data', (
   const created = manager.createNewSave(new Date('2026-11-29T10:00:00.000Z'));
   assert.equal(manager.hasSaveData(), true);
   assert.deepEqual(manager.loadSaveData(), created);
-  assert.equal(created.chapterId, 'chapter-1-1');
-  assert.equal(created.sceneId, 'scene-1');
+  assert.equal(created.chapterId, 'chapter-1');
+  assert.equal(created.sceneId, 'part-1-1-scene-1');
   assert.equal(created.updatedAt, '2026-11-29T10:00:00.000Z');
 });
 

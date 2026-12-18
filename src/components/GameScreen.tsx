@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CHAPTER_1_1_BEATS, CHAPTER_1_1_ID, CHAPTER_1_1_TITLE } from '../data/chapter1_1';
-import { CHAPTER_1_1_SCENES } from '../data/chapter1_1Parser';
+import { CHAPTER_1_BEATS, CHAPTER_1_ID, CHAPTER_1_TITLE } from '../data/chapter1';
 import { computePhoneThreadState } from '../data/phoneThreadState';
 import { audioManager } from '../managers/AudioManager';
 import { defaultSaveManager, SAVE_SCHEMA_VERSION } from '../managers/SaveManager';
-import type { GameEntryMode, GameSettings, SaveData, VideoClipId } from '../types/game';
+import type {
+  ChapterVariables,
+  GameEntryMode,
+  GameSettings,
+  SaveData,
+} from '../types/game';
 import { DialogueBox } from './DialogueBox';
 import { DialogueLogModal } from './DialogueLogModal';
 import { PhoneMessagePanel } from './PhoneMessagePanel';
-import { SceneVideoStage } from './SceneVideoStage';
+import { SceneStage } from './SceneStage';
 import { SettingsPanel } from './SettingsPanel';
 
 interface GameScreenProps {
@@ -21,21 +25,69 @@ interface GameScreenProps {
 }
 
 function getInitialIndex(entryMode: GameEntryMode, saveData: SaveData | null): number {
-  if (entryMode !== 'continue' || !saveData) {
+  if (entryMode !== 'continue' || !saveData || saveData.chapterId !== CHAPTER_1_ID) {
     return 0;
   }
   const raw = saveData.lineIndex ?? 0;
-  return Math.max(0, Math.min(raw, CHAPTER_1_1_BEATS.length - 1));
+  return Math.max(0, Math.min(raw, CHAPTER_1_BEATS.length - 1));
 }
 
-function findNextVideoId(currentIndex: number, currentVideo: VideoClipId): VideoClipId | null {
-  for (let i = currentIndex + 1; i < CHAPTER_1_1_BEATS.length; i += 1) {
-    const candidate = CHAPTER_1_1_BEATS[i]?.videoId;
-    if (candidate && candidate !== currentVideo) {
-      return candidate;
+function parseSavedChoices(
+  entryMode: GameEntryMode,
+  saveData: SaveData | null,
+): Record<number, 'A' | 'B'> {
+  if (entryMode !== 'continue' || !saveData || saveData.chapterId !== CHAPTER_1_ID) {
+    return {};
+  }
+  const raw = saveData.flags?.choicesJson;
+  if (typeof raw !== 'string') {
+    return {};
+  }
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const clean: Record<number, 'A' | 'B'> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      const idx = Number(k);
+      if (Number.isInteger(idx) && (v === 'A' || v === 'B')) {
+        clean[idx] = v;
+      }
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+function parseSavedOutcomeIndex(
+  entryMode: GameEntryMode,
+  saveData: SaveData | null,
+): number {
+  if (entryMode !== 'continue' || !saveData || saveData.chapterId !== CHAPTER_1_ID) {
+    return -1;
+  }
+  const raw = saveData.flags?.outcomeOffset;
+  return typeof raw === 'number' && Number.isInteger(raw) && raw >= -1 ? raw : -1;
+}
+
+function computeChapterVariables(
+  selectedChoices: Record<number, 'A' | 'B'>,
+): ChapterVariables {
+  const vars: ChapterVariables = {
+    caspian_analytical: 0,
+    rel_alastair: 0,
+    rel_family: 0,
+    inv_curiosity: 0,
+  };
+
+  for (const [beatIdxStr, optionId] of Object.entries(selectedChoices)) {
+    const beat = CHAPTER_1_BEATS[Number(beatIdxStr)];
+    const option = beat?.choices?.find((c) => c.id === optionId);
+    if (option?.variableDelta) {
+      vars[option.variableDelta.variable] += option.variableDelta.delta;
     }
   }
-  return null;
+
+  return vars;
 }
 
 export function GameScreen({
@@ -49,107 +101,235 @@ export function GameScreen({
   const [currentIndex, setCurrentIndex] = useState<number>(() =>
     getInitialIndex(entryMode, saveData),
   );
+  const [selectedChoices, setSelectedChoices] = useState<Record<number, 'A' | 'B'>>(() =>
+    parseSavedChoices(entryMode, saveData),
+  );
+  const [outcomeIndex, setOutcomeIndex] = useState<number>(() =>
+    parseSavedOutcomeIndex(entryMode, saveData),
+  );
   const [isCompleted, setIsCompleted] = useState<boolean>(
     () =>
       entryMode === 'continue' &&
-      Boolean(saveData?.flags?.completedPart1_1) &&
-      (saveData?.lineIndex ?? 0) >= CHAPTER_1_1_BEATS.length - 1,
+      saveData?.chapterId === CHAPTER_1_ID &&
+      Boolean(saveData?.flags?.completedChapter1) &&
+      (saveData?.lineIndex ?? 0) >= CHAPTER_1_BEATS.length - 1,
   );
   const [activeModal, setActiveModal] = useState<'none' | 'log' | 'settings'>('none');
-  const lastSfxBeatRef = useRef<number>(-1);
+  const lastAudioKeyRef = useRef<string>('');
 
-  const currentBeat = CHAPTER_1_1_BEATS[currentIndex] ?? CHAPTER_1_1_BEATS[0];
-  const isLastBeat = currentIndex >= CHAPTER_1_1_BEATS.length - 1;
+  const currentBeat = CHAPTER_1_BEATS[currentIndex] ?? CHAPTER_1_BEATS[0];
+  const isLastBeat =
+    currentIndex >= CHAPTER_1_BEATS.length - 1 &&
+    (currentBeat.kind !== 'choice' || outcomeIndex >= 0);
+
+  const activeChoiceOption = useMemo(() => {
+    if (currentBeat.kind !== 'choice' || outcomeIndex < 0) return null;
+    const picked = selectedChoices[currentBeat.index];
+    return currentBeat.choices?.find((c) => c.id === picked) ?? null;
+  }, [currentBeat, outcomeIndex, selectedChoices]);
+
+  const activeOutcomeBeat = useMemo(() => {
+    if (!activeChoiceOption || outcomeIndex < 0) return null;
+    return activeChoiceOption.outcomeBeats[outcomeIndex] ?? null;
+  }, [activeChoiceOption, outcomeIndex]);
+
+  const variables = useMemo(
+    () => computeChapterVariables(selectedChoices),
+    [selectedChoices],
+  );
 
   const phoneState = useMemo(
-    () => computePhoneThreadState(CHAPTER_1_1_BEATS, currentIndex),
+    () => computePhoneThreadState(CHAPTER_1_BEATS, currentIndex),
     [currentIndex],
   );
 
-  const nextVideoId = useMemo(
-    () => findNextVideoId(currentIndex, currentBeat.videoId),
-    [currentIndex, currentBeat.videoId],
-  );
-
-  const sceneMeta = CHAPTER_1_1_SCENES[currentBeat.sceneId];
-
-  // Start ambient morning music on gameplay entry, clean up on exit
+  // Stop BGM cleanly when leaving gameplay
   useEffect(() => {
-    audioManager.startMorningMusic();
     return () => {
-      audioManager.stopMorningMusic();
+      audioManager.stopBgm();
     };
   }, []);
 
-  // Persist checkpoint whenever progression changes
+  // Sync BGM & SFX cues for the active beat
+  useEffect(() => {
+    if (isCompleted) {
+      audioManager.stopBgm();
+      return;
+    }
+
+    audioManager.setBgm(currentBeat.bgm);
+
+    const key = `${currentIndex}:${outcomeIndex}`;
+    if (lastAudioKeyRef.current === key) return;
+    lastAudioKeyRef.current = key;
+
+    if (outcomeIndex < 0) {
+      if (currentBeat.kind === 'scene-transition') {
+        audioManager.playSceneTransition();
+      }
+      for (const sfx of currentBeat.sfxCues) {
+        audioManager.playSfx(sfx);
+      }
+    }
+  }, [currentBeat, currentIndex, isCompleted, outcomeIndex]);
+
+  // Persist checkpoint whenever progression or choices change
   useEffect(() => {
     defaultSaveManager.saveProgress({
       version: SAVE_SCHEMA_VERSION,
       slotId: 'autosave',
-      chapterId: CHAPTER_1_1_ID,
-      chapterTitle: CHAPTER_1_1_TITLE,
+      chapterId: CHAPTER_1_ID,
+      chapterTitle: CHAPTER_1_TITLE,
       sceneId: currentBeat.sceneId,
       lineIndex: currentIndex,
-      flags: { completedPart1_1: isCompleted },
+      flags: {
+        completedChapter1: isCompleted,
+        caspian_analytical: variables.caspian_analytical,
+        rel_alastair: variables.rel_alastair,
+        rel_family: variables.rel_family,
+        inv_curiosity: variables.inv_curiosity,
+        choicesJson: JSON.stringify(selectedChoices),
+        outcomeOffset: outcomeIndex,
+      },
       updatedAt: new Date().toISOString(),
     });
-  }, [currentBeat.sceneId, currentIndex, isCompleted]);
+  }, [
+    currentBeat.sceneId,
+    currentIndex,
+    isCompleted,
+    outcomeIndex,
+    selectedChoices,
+    variables,
+  ]);
 
-  // Trigger environmental / phone SFX cues when reaching new beats
-  useEffect(() => {
-    if (lastSfxBeatRef.current === currentIndex) return;
-    lastSfxBeatRef.current = currentIndex;
+  const handleSelectChoice = useCallback(
+    (optionId: 'A' | 'B') => {
+      if (activeModal !== 'none' || isCompleted || currentBeat.kind !== 'choice') {
+        return;
+      }
+      const option = currentBeat.choices?.find((c) => c.id === optionId);
+      if (!option) return;
 
-    if (currentBeat.sfxCue === 'phone-buzz') {
-      audioManager.playPhoneBuzz();
-    } else if (currentBeat.sfxCue === 'message-chime') {
-      audioManager.playMessageChime();
-    } else if (currentBeat.sfxCue === 'scene-transition') {
-      audioManager.playSceneTransition();
-    }
-  }, [currentBeat.sfxCue, currentIndex]);
+      onInteractSound();
+      audioManager.setBgm(currentBeat.bgm);
+
+      setSelectedChoices((prev) => ({ ...prev, [currentBeat.index]: optionId }));
+
+      if (option.outcomeBeats.length > 0) {
+        setOutcomeIndex(0);
+      } else if (currentIndex >= CHAPTER_1_BEATS.length - 1) {
+        setIsCompleted(true);
+      } else {
+        setOutcomeIndex(-1);
+        setCurrentIndex((prev) => Math.min(prev + 1, CHAPTER_1_BEATS.length - 1));
+      }
+    },
+    [activeModal, currentBeat, currentIndex, isCompleted, onInteractSound],
+  );
 
   const handleAdvance = useCallback(() => {
     if (activeModal !== 'none' || isCompleted) return;
-    audioManager.startMorningMusic();
+    audioManager.setBgm(currentBeat.bgm);
 
-    if (currentIndex >= CHAPTER_1_1_BEATS.length - 1) {
+    // Pause on choice prompt until player selects Option A or Option B
+    if (currentBeat.kind === 'choice' && outcomeIndex < 0) {
+      return;
+    }
+
+    // Step through outcome beats of a selected choice before advancing main index
+    if (currentBeat.kind === 'choice' && activeChoiceOption) {
+      if (outcomeIndex + 1 < activeChoiceOption.outcomeBeats.length) {
+        audioManager.playDialogueAdvance();
+        setOutcomeIndex((prev) => prev + 1);
+        return;
+      }
+    }
+
+    if (currentIndex >= CHAPTER_1_BEATS.length - 1) {
       audioManager.playSceneTransition();
       setIsCompleted(true);
       return;
     }
 
     audioManager.playDialogueAdvance();
-    setCurrentIndex((prev) => Math.min(prev + 1, CHAPTER_1_1_BEATS.length - 1));
-  }, [activeModal, currentIndex, isCompleted]);
+    setOutcomeIndex(-1);
+    setCurrentIndex((prev) => Math.min(prev + 1, CHAPTER_1_BEATS.length - 1));
+  }, [
+    activeChoiceOption,
+    activeModal,
+    currentBeat.bgm,
+    currentBeat.kind,
+    currentIndex,
+    isCompleted,
+    outcomeIndex,
+  ]);
 
   const handleStepBack = useCallback(() => {
     if (activeModal !== 'none' || isCompleted) return;
-    if (currentIndex <= 0) return;
-    audioManager.playDialogueAdvance();
-    setCurrentIndex((prev) => Math.max(0, prev - 1));
-  }, [activeModal, currentIndex, isCompleted]);
 
-  const handleReplayPart = useCallback(() => {
+    if (currentBeat.kind === 'choice' && outcomeIndex > 0) {
+      audioManager.playDialogueAdvance();
+      setOutcomeIndex((prev) => prev - 1);
+      return;
+    }
+
+    if (currentBeat.kind === 'choice' && outcomeIndex === 0) {
+      audioManager.playDialogueAdvance();
+      setOutcomeIndex(-1);
+      return;
+    }
+
+    if (currentIndex <= 0) return;
+
+    audioManager.playDialogueAdvance();
+    const prevIndex = Math.max(0, currentIndex - 1);
+    const prevBeat = CHAPTER_1_BEATS[prevIndex];
+    if (prevBeat?.kind === 'choice') {
+      const picked = selectedChoices[prevBeat.index];
+      const opt = prevBeat.choices?.find((c) => c.id === picked);
+      setOutcomeIndex(opt && opt.outcomeBeats.length > 0 ? opt.outcomeBeats.length - 1 : -1);
+    } else {
+      setOutcomeIndex(-1);
+    }
+    setCurrentIndex(prevIndex);
+  }, [activeModal, currentBeat.kind, currentIndex, isCompleted, outcomeIndex, selectedChoices]);
+
+  const handleReplayChapter = useCallback(() => {
     onInteractSound();
-    lastSfxBeatRef.current = -1;
+    lastAudioKeyRef.current = '';
+    setSelectedChoices({});
+    setOutcomeIndex(-1);
     setIsCompleted(false);
     setCurrentIndex(0);
   }, [onInteractSound]);
 
   const handleExitToTitle = useCallback(() => {
     onInteractSound();
-    audioManager.stopMorningMusic();
+    audioManager.stopBgm();
     onReturnToTitle();
   }, [onInteractSound, onReturnToTitle]);
 
-  // Keyboard progression controls when no modal is blocking
+  // Keyboard progression & choice shortcuts when no modal is blocking
   useEffect(() => {
     if (activeModal !== 'none' || isCompleted) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+        return;
+      }
+
+      if (currentBeat.kind === 'choice' && outcomeIndex < 0) {
+        if (event.key === '1' || event.key.toLowerCase() === 'a') {
+          event.preventDefault();
+          handleSelectChoice('A');
+        } else if (event.key === '2' || event.key.toLowerCase() === 'b') {
+          event.preventDefault();
+          handleSelectChoice('B');
+        } else if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          handleStepBack();
+        }
         return;
       }
 
@@ -167,7 +347,17 @@ export function GameScreen({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeModal, handleAdvance, handleStepBack, isCompleted]);
+  }, [
+    activeModal,
+    currentBeat.kind,
+    handleAdvance,
+    handleSelectChoice,
+    handleStepBack,
+    isCompleted,
+    outcomeIndex,
+  ]);
+
+  const canStepBack = currentIndex > 0 || outcomeIndex >= 0;
 
   return (
     <main
@@ -182,10 +372,10 @@ export function GameScreen({
         <div className="max-w-[1220px] mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 min-w-0 text-xs sm:text-[13px]">
             <span className="font-medium tracking-[0.12em] uppercase text-[#e4ecf5] whitespace-nowrap sm:hidden">
-              Ch. 1.1
+              Ch. 1
             </span>
             <span className="font-medium tracking-[0.12em] uppercase text-[#e4ecf5] whitespace-nowrap hidden sm:inline">
-              {CHAPTER_1_1_TITLE}
+              {currentBeat.partTitle}
             </span>
             <span aria-hidden="true" className="text-[#5e7086] hidden sm:inline">
               ·
@@ -232,24 +422,25 @@ export function GameScreen({
       {/* Main Presentation Stage */}
       {isCompleted ? (
         <section className="flex-1 flex items-center justify-center px-6 py-12">
-          <div className="amoy-fade-in w-full max-w-[500px] rounded-sm bg-[#0a0e16]/94 border border-[#c6d7ea]/16 shadow-[0_24px_64px_rgba(0,0,0,0.75)] p-7 sm:p-10 text-center">
+          <div className="amoy-fade-in w-full max-w-[520px] rounded-sm bg-[#0a0e16]/94 border border-[#c6d7ea]/16 shadow-[0_24px_64px_rgba(0,0,0,0.75)] p-7 sm:p-10 text-center">
             <p className="text-xs tracking-[0.22em] uppercase text-[#93cde2]">
-              End of Chapter 1.1
+              End of Chapter 1
             </p>
             <h1 className="mt-3 font-display text-3xl sm:text-4xl font-medium tracking-[0.12em] uppercase text-[#edf3fa] text-balance">
-              A Perfect Morning
+              The Perfect Life
             </h1>
             <div className="mx-auto my-6 h-px w-16 bg-[#c6d7ea]/20" aria-hidden="true" />
             <p className="text-sm sm:text-[15px] leading-relaxed text-[#a8b6c8]">
-              Part 1.1 is complete. Caspian has stepped out into the morning toward his day.
+              Chapter 1 (Parts 1.1–1.4) is complete. Far behind them in the empty corner booth,
+              the lamp glows over the untouched wine glass.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
-                onClick={handleReplayPart}
+                onClick={handleReplayChapter}
                 className="min-h-[44px] px-5 py-2 rounded-sm border border-[#c6d7ea]/22 bg-[#121926] text-xs sm:text-sm tracking-[0.16em] uppercase text-[#dbe5f0] hover:bg-[#192334] hover:border-[#93cde2]/50 transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#93cde2]"
               >
-                Replay Part 1.1
+                Replay Chapter 1
               </button>
               <button
                 type="button"
@@ -263,20 +454,23 @@ export function GameScreen({
         </section>
       ) : (
         <div className="flex-1 flex flex-col justify-between gap-4 px-4 sm:px-8 py-4 sm:py-6 max-w-[1220px] w-full mx-auto">
-          {/* 16:9 Scene Video Area + Companion Phone Interface (kept separate from video & dialogue) */}
+          {/* 16:9 Static Visual Novel Stage + Companion Phone Interface */}
           <div className="flex-1 flex flex-col lg:flex-row items-center justify-center gap-4 lg:gap-6 min-h-0">
             <div
               className={[
-                'w-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
+                'w-full',
                 phoneState.isPhoneVisible ? 'max-w-[780px]' : 'max-w-[880px]',
               ].join(' ')}
             >
-              <SceneVideoStage
-                videoId={currentBeat.videoId}
-                nextVideoId={nextVideoId}
+              <SceneStage
+                bg={currentBeat.bg}
+                sprite={currentBeat.sprite}
+                cg={currentBeat.cg}
+                inMemory={currentBeat.inMemory}
                 isSceneTransition={currentBeat.kind === 'scene-transition'}
-                transitionTitle={sceneMeta.title}
-                transitionSubtitle={sceneMeta.subtitle}
+                transitionPartTitle={currentBeat.partTitle}
+                transitionTitle={currentBeat.sceneTitle}
+                transitionSubtitle={currentBeat.sceneSubtitle}
               />
             </div>
 
@@ -287,20 +481,23 @@ export function GameScreen({
             )}
           </div>
 
-          {/* Separate Dialogue Interface */}
+          {/* Conventional Dialogue Box & Choices */}
           <div
             className={[
-              'shrink-0 w-full mx-auto transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
+              'shrink-0 w-full mx-auto',
               phoneState.isPhoneVisible ? 'max-w-[780px] lg:max-w-[1124px]' : 'max-w-[880px]',
             ].join(' ')}
           >
             <DialogueBox
               beat={currentBeat}
+              activeOutcomeBeat={activeOutcomeBeat}
               currentIndex={currentIndex}
-              totalBeats={CHAPTER_1_1_BEATS.length}
+              totalBeats={CHAPTER_1_BEATS.length}
               isLastBeat={isLastBeat}
+              canStepBack={canStepBack}
               onAdvance={handleAdvance}
               onStepBack={handleStepBack}
+              onSelectChoice={handleSelectChoice}
             />
           </div>
         </div>
@@ -309,8 +506,10 @@ export function GameScreen({
       {/* Dialogue Backlog Modal */}
       {activeModal === 'log' && (
         <DialogueLogModal
-          beats={CHAPTER_1_1_BEATS}
+          beats={CHAPTER_1_BEATS}
           currentIndex={currentIndex}
+          selectedChoices={selectedChoices}
+          outcomeIndex={outcomeIndex}
           onClose={() => {
             onInteractSound();
             setActiveModal('none');
