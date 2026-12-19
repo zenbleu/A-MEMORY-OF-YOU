@@ -1,79 +1,10 @@
-import type { BgmId, GameSettings, SfxId } from '../types/game';
-
-const BGM_PROGRESSIONS: Record<Exclude<BgmId, 'Fade_Out'>, { chords: number[][]; filterHz: number; intervalMs: number }> = {
-  Morning_Routine_Soft: {
-    // Warm morning electric-pad progression (Fmaj7 - Dm9 - Bbmaj7 - C6)
-    chords: [
-      [174.61, 220.0, 261.63, 329.63],
-      [146.83, 220.0, 261.63, 329.63],
-      [116.54, 174.61, 220.0, 293.66],
-      [130.81, 196.0, 220.0, 261.63],
-    ],
-    filterHz: 780,
-    intervalMs: 4600,
-  },
-  Workplace_Steady: {
-    // Focused, measured mid-morning progression (Cmaj7 - Am7 - Fmaj7 - G6)
-    chords: [
-      [130.81, 196.0, 246.94, 329.63],
-      [110.0, 164.81, 220.0, 261.63],
-      [174.61, 220.0, 261.63, 329.63],
-      [196.0, 246.94, 293.66, 329.63],
-    ],
-    filterHz: 680,
-    intervalMs: 4800,
-  },
-  Evening_Stroll: {
-    // Cool dusk stroll (Ebmaj7 - Cm9 - Abmaj7 - Bb6)
-    chords: [
-      [155.56, 196.0, 233.08, 293.66],
-      [130.81, 196.0, 233.08, 293.66],
-      [103.83, 155.56, 196.0, 261.63],
-      [116.54, 174.61, 196.0, 233.08],
-    ],
-    filterHz: 720,
-    intervalMs: 4800,
-  },
-  Warm_Evening: {
-    // Intimate restaurant amber warmth (Gmaj7 - Em9 - Cmaj7 - D6)
-    chords: [
-      [196.0, 246.94, 293.66, 369.99],
-      [164.81, 246.94, 293.66, 369.99],
-      [130.81, 196.0, 246.94, 329.63],
-      [146.83, 220.0, 246.94, 293.66],
-    ],
-    filterHz: 760,
-    intervalMs: 4700,
-  },
-  Family_Warmth: {
-    // Hearth / family home warmth (Dmaj7 - Bm7 - Gmaj7 - A6)
-    chords: [
-      [146.83, 220.0, 277.18, 329.63],
-      [123.47, 185.0, 220.0, 293.66],
-      [196.0, 246.94, 293.66, 369.99],
-      [110.0, 164.81, 220.0, 277.18],
-    ],
-    filterHz: 820,
-    intervalMs: 4600,
-  },
-  Memory_Fragment_Warm: {
-    // Nostalgic warm memory pad (Amaj7 - F#m7 - Dmaj7 - E6)
-    chords: [
-      [220.0, 277.18, 329.63, 415.3],
-      [185.0, 220.0, 277.18, 329.63],
-      [146.83, 220.0, 277.18, 329.63],
-      [164.81, 246.94, 277.18, 329.63],
-    ],
-    filterHz: 650,
-    intervalMs: 5000,
-  },
-};
+import type { GameSettings } from '../types/game';
 
 class AudioManager {
   private ctx: AudioContext | null = null;
   private bgmGain: GainNode | null = null;
   private bgmTimer: number | null = null;
-  private activeBgm: Exclude<BgmId, 'Fade_Out'> | null = null;
+  private isBgmPlaying = false;
   private chordIndex = 0;
 
   private settings: GameSettings = {
@@ -118,50 +49,12 @@ class AudioManager {
     return this.ctx;
   }
 
-  setBgm(bgm: BgmId | null): void {
-    if (!bgm || bgm === 'Fade_Out') {
-      this.stopBgm();
-      return;
-    }
-    if (this.activeBgm === bgm) {
-      return;
-    }
-    this.stopBgm();
-    this.startTrack(bgm);
-  }
-
   startMorningMusic(): void {
-    this.setBgm('Morning_Routine_Soft');
-  }
-
-  stopMorningMusic(): void {
-    this.stopBgm();
-  }
-
-  stopBgm(): void {
-    this.activeBgm = null;
-    if (this.bgmTimer !== null && typeof window !== 'undefined') {
-      window.clearInterval(this.bgmTimer);
-      this.bgmTimer = null;
-    }
-    if (this.bgmGain && this.ctx) {
-      try {
-        const now = this.ctx.currentTime;
-        this.bgmGain.gain.cancelScheduledValues(now);
-        this.bgmGain.gain.setTargetAtTime(0.0001, now, 0.2);
-      } catch {
-        // Ignore cleanup errors.
-      }
-      this.bgmGain = null;
-    }
-  }
-
-  private startTrack(track: Exclude<BgmId, 'Fade_Out'>): void {
+    if (this.isBgmPlaying) return;
     try {
       const ctx = this.ensureContext();
       if (!ctx) return;
 
-      const config = BGM_PROGRESSIONS[track];
       const masterBgm = ctx.createGain();
       masterBgm.gain.setValueAtTime(0.0001, ctx.currentTime);
       masterBgm.gain.linearRampToValueAtTime(
@@ -170,18 +63,26 @@ class AudioManager {
       );
       masterBgm.connect(ctx.destination);
       this.bgmGain = masterBgm;
-      this.activeBgm = track;
+      this.isBgmPlaying = true;
       this.chordIndex = 0;
 
+      // Restrained warm morning electric-pad progression (Fmaj7 - Dm9 - Bbmaj7 - C6)
+      const progression: number[][] = [
+        [174.61, 220.0, 261.63, 329.63],
+        [146.83, 220.0, 261.63, 329.63],
+        [116.54, 174.61, 220.0, 293.66],
+        [130.81, 196.0, 220.0, 261.63],
+      ];
+
       const scheduleChord = () => {
-        if (this.activeBgm !== track || !this.ctx || !this.bgmGain) return;
-        const freqs = config.chords[this.chordIndex % config.chords.length];
+        if (!this.isBgmPlaying || !this.ctx || !this.bgmGain) return;
+        const freqs = progression[this.chordIndex % progression.length];
         this.chordIndex += 1;
         const now = this.ctx.currentTime;
 
         const filter = this.ctx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(config.filterHz, now);
+        filter.frequency.setValueAtTime(780, now);
         filter.connect(this.bgmGain);
 
         for (const freq of freqs) {
@@ -203,120 +104,174 @@ class AudioManager {
       };
 
       scheduleChord();
-      this.bgmTimer = window.setInterval(scheduleChord, config.intervalMs);
+      this.bgmTimer = window.setInterval(scheduleChord, 4600);
     } catch {
       // Ignore audio errors gracefully when browser blocks autoplay before interaction.
     }
   }
 
-  private playTone(
-    freqStart: number,
-    freqEnd: number,
-    durationSec: number,
-    volume: number,
-    type: OscillatorType = 'sine',
-    delaySec = 0,
-  ): void {
+  stopMorningMusic(): void {
+    this.isBgmPlaying = false;
+    if (this.bgmTimer !== null && typeof window !== 'undefined') {
+      window.clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+    if (this.bgmGain && this.ctx) {
+      try {
+        const now = this.ctx.currentTime;
+        this.bgmGain.gain.cancelScheduledValues(now);
+        this.bgmGain.gain.setTargetAtTime(0.0001, now, 0.2);
+      } catch {
+        // Ignore cleanup errors.
+      }
+      this.bgmGain = null;
+    }
+  }
+
+  playHover(): void {
     const gainLevel = this.getEffectiveSfxGain();
     if (gainLevel <= 0.005) return;
     try {
       const ctx = this.ensureContext();
       if (!ctx) return;
-      const start = ctx.currentTime + delaySec;
+      const now = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freqStart, start);
-      if (freqEnd !== freqStart) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), start + durationSec * 0.85);
-      }
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime(volume * gainLevel, start + Math.min(0.018, durationSec * 0.25));
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + durationSec);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(540, now);
+      osc.frequency.exponentialRampToValueAtTime(660, now + 0.04);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.025 * gainLevel, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + durationSec + 0.01);
+      osc.start(now);
+      osc.stop(now + 0.065);
     } catch {
       // Ignore audio failures gracefully.
     }
   }
 
-  playHover(): void {
-    this.playTone(540, 660, 0.06, 0.025, 'sine');
-  }
-
   playConfirm(): void {
-    this.playTone(440, 620, 0.14, 0.05, 'triangle');
+    const gainLevel = this.getEffectiveSfxGain();
+    if (gainLevel <= 0.005) return;
+    try {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.exponentialRampToValueAtTime(620, now + 0.08);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.05 * gainLevel, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    } catch {
+      // Ignore audio failures gracefully.
+    }
   }
 
   playDialogueAdvance(): void {
-    this.playTone(410, 490, 0.045, 0.014, 'sine');
+    const gainLevel = this.getEffectiveSfxGain();
+    if (gainLevel <= 0.005) return;
+    try {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(410, now);
+      osc.frequency.exponentialRampToValueAtTime(490, now + 0.03);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.014 * gainLevel, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    } catch {
+      // Ignore audio failures gracefully.
+    }
   }
 
   playPhoneBuzz(): void {
-    this.playTone(135, 135, 0.11, 0.04, 'triangle', 0);
-    this.playTone(135, 135, 0.11, 0.04, 'triangle', 0.16);
+    const gainLevel = this.getEffectiveSfxGain();
+    if (gainLevel <= 0.005) return;
+    try {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      for (const offset of [0, 0.16]) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(135, now + offset);
+        gain.gain.setValueAtTime(0.0001, now + offset);
+        gain.gain.linearRampToValueAtTime(0.04 * gainLevel, now + offset + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.11);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.12);
+      }
+    } catch {
+      // Ignore audio failures gracefully.
+    }
   }
 
   playMessageChime(): void {
-    this.playTone(760, 980, 0.14, 0.03, 'sine');
+    const gainLevel = this.getEffectiveSfxGain();
+    if (gainLevel <= 0.005) return;
+    try {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(760, now);
+      osc.frequency.exponentialRampToValueAtTime(980, now + 0.05);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.03 * gainLevel, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    } catch {
+      // Ignore audio failures gracefully.
+    }
   }
 
   playSceneTransition(): void {
-    const freqs = [293.66, 440.0, 523.25];
-    freqs.forEach((f, idx) => {
-      this.playTone(f, f, 0.65, 0.028, 'sine', idx * 0.09);
-    });
-  }
-
-  playSfx(sfx: SfxId): void {
-    switch (sfx) {
-      case 'Phone_Buzz_Nightstand':
-      case 'Phone_Buzz_Pocket':
-      case 'Phone_Buzz_Desk':
-        this.playPhoneBuzz();
-        break;
-      case 'Phone_Notification':
-        this.playMessageChime();
-        break;
-      case 'Phone_Ring':
-        this.playTone(523.25, 659.25, 0.22, 0.035, 'sine', 0);
-        this.playTone(523.25, 659.25, 0.22, 0.035, 'sine', 0.28);
-        break;
-      case 'Call_End':
-        this.playTone(420, 260, 0.12, 0.028, 'sine');
-        break;
-      case 'Door_Chime_Soft':
-      case 'Elevator_Chime':
-        this.playTone(784, 784, 0.28, 0.025, 'sine', 0);
-        this.playTone(1046.5, 1046.5, 0.35, 0.022, 'sine', 0.12);
-        break;
-      case 'Glass_Clink_Clear':
-        this.playTone(1760, 1740, 0.48, 0.032, 'sine');
-        this.playTone(2640, 2610, 0.36, 0.018, 'sine');
-        break;
-      case 'Glass_Set_Down':
-      case 'Plates_Set_Down':
-      case 'Table_Tap':
-      case 'Door_Lock_Click':
-        this.playTone(220, 140, 0.07, 0.028, 'triangle');
-        break;
-      case 'Gate_Squeak':
-        this.playTone(460, 590, 0.24, 0.02, 'sine');
-        break;
-      case 'Door_Bang_Rain':
-        this.playTone(150, 75, 0.18, 0.045, 'triangle');
-        break;
-      case 'Curtains_Draw':
-      case 'Water_Splash':
-      case 'Fridge_Open':
-      case 'Stove_Sizzle':
-      case 'Coffee_Machine_Whir':
-      case 'Tea_Pour':
-      case 'Rain_Window_Soft':
-        this.playTone(280, 320, 0.16, 0.014, 'sine');
-        break;
+    const gainLevel = this.getEffectiveSfxGain();
+    if (gainLevel <= 0.005) return;
+    try {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const freqs = [293.66, 440.0, 523.25];
+      freqs.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now + idx * 0.09);
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.09);
+        gain.gain.linearRampToValueAtTime(0.028 * gainLevel, now + idx * 0.09 + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.65);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.09);
+        osc.stop(now + idx * 0.09 + 0.7);
+      });
+    } catch {
+      // Ignore audio failures gracefully.
     }
   }
 }
